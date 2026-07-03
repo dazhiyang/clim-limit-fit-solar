@@ -215,7 +215,7 @@ p <- ggplot(data.plot) +
     geom_scattermore(aes(x = Z, y = Lim_New), color = "black", pointsize = 0) +
     # Grid construction
     facet_grid(Cluster ~ Component, labeller = label_parsed, scales = "free_y") +
-    scale_x_continuous(name = expression(paste("Zenith angle [", degree, "]"))) +
+    scale_x_continuous(name = expression(paste("Solar zenith angle, ", italic(Z), " [", degree, "]"))) +
     scale_y_continuous(name = expression(paste("Irradiance [W ", m^-2, "]"))) +
     scale_color_manual(values = cluster_colors) +
     theme_bw() +

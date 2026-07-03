@@ -24,9 +24,10 @@ setwd(dir0)
 cat("Reading cluster_parameter.csv...\n")
 df <- read.csv("Data/cluster_parameter.csv")
 
-# 1. Exclude the 'Stations' column
-# 排除 'Stations' 列
-df_clean <- df %>% select(-Stations)
+# 1. Exclude Stations and fixed intercept columns (c_G=50, c_B=10, c_D=30)
+# 排除站点列及固定截距列
+df_clean <- df %>%
+    select(-Stations, -gh_c, -bn_c, -dh_c)
 
 # 2. Format numerical values
 # 将数值格式化
@@ -39,9 +40,9 @@ df_formatted <- df_clean %>%
 # 定义更整洁的 LaTeX 列名
 colnames(df_formatted) <- c(
     "Cluster",
-    "$a_G$", "$b_G$", "$c_G$", "$F_{1,G}$",
-    "$a_B$", "$b_B$", "$c_B$", "$F_{1,B}$",
-    "$a_D$", "$b_D$", "$c_D$", "$F_{1,D}$"
+    "$a_G$", "$b_G$", "$F_{1,G}$",
+    "$a_B$", "$b_B$", "$F_{1,B}$",
+    "$a_D$", "$b_D$", "$F_{1,D}$"
 )
 
 # 3. Convert to LaTeX table
@@ -51,7 +52,7 @@ cat("\nGenerating LaTeX table content:\n\n")
 # Using xtable for a clean LaTeX output
 latex_table <- xtable(df_formatted,
     align = c("l", "c", rep("r", ncol(df_formatted) - 1)),
-    caption = "Optimized parameters for the proposed QC limits across seven climatic regimes.",
+    caption = "Optimized parameters for the proposed QC limits across seven climatic regimes. Intercept terms are fixed at $c_G = 50$, $c_B = 10$, and $c_D = 30$ W m$^{-2}$.",
     label = "tab:fitted_parameters"
 )
 

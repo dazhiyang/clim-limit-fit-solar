@@ -136,6 +136,12 @@ calculate_f1_score <- function(cal, data, st, weight_z_gt_50 = FALSE) {
   return(f1_score)
 }
 
+# Fixed intercept terms for limit curves: limit = a * ETR * cos(Z)^b + c
+# 极限曲线固定截距项：仅优化 a 和 b
+LIMIT_C_GH <- 50
+LIMIT_C_BN <- 10
+LIMIT_C_DH <- 30
+
 # Result storage
 # 结果存储
 results_list <- list()
@@ -220,8 +226,7 @@ for (group_index in seq_along(names(groups))) {
   fitness_function_bni_init <- function(params) {
     a <- params[1]
     b <- params[2]
-    c <- params[3]
-    fitted_values <- a * max_Bn$ETR * (cos(max_Bn$Z_rounded / 180 * pi)^b) + c
+    fitted_values <- a * max_Bn$ETR * (cos(max_Bn$Z_rounded / 180 * pi)^b) + LIMIT_C_BN
 
     # Assign higher penalty weight to Zenith angles > 50
     # 给天顶角(Z > 50)赋予更大的误差惩罚权重
@@ -232,26 +237,25 @@ for (group_index in seq_along(names(groups))) {
     return(mse)
   }
 
-  initial_params <- c(a = 1, b = 1, c = 20)
+  initial_params_ab <- c(a = 1, b = 1)
   initial <- optim(
-    par = initial_params, fn = fitness_function_bni_init, method = "L-BFGS-B",
-    lower = c(0.1, 0.1, 0), upper = c(2, 0.5, 10)
+    par = initial_params_ab, fn = fitness_function_bni_init, method = "L-BFGS-B",
+    lower = c(0.1, 0.1), upper = c(2, 0.5)
   )
 
   fitness_function_bni <- function(params) {
     a <- params[1]
     b <- params[2]
-    c <- params[3]
     bni <- cal %>%
-      mutate(bn.lo = a * ETR * (cos(Z / 180 * pi)^b) + c) %>%
+      mutate(bn.lo = a * ETR * (cos(Z / 180 * pi)^b) + LIMIT_C_BN) %>%
       dplyr::select(Z, Bn, bn.lo, P, N)
     f1_score <- calculate_f1_score(bni, bni$Bn, bni$bn.lo, weight_z_gt_50 = TRUE)
     return(-f1_score)
   }
 
   # Safe boundaries preventing lb > ub collisions
-  lb <- c(max(0.1, initial$par[1] - 0.05), max(0.05, initial$par[2] - 0.05), max(0, initial$par[3] - 10))
-  ub <- c(min(2, initial$par[1] + 0.05), min(0.5, initial$par[2] + 0.05), min(10, initial$par[3] + 10))
+  lb <- c(max(0.1, initial$par[1] - 0.05), max(0.05, initial$par[2] - 0.05))
+  ub <- c(min(2, initial$par[1] + 0.05), min(0.5, initial$par[2] + 0.05))
 
 
   result_bni <- optim(
@@ -279,30 +283,28 @@ for (group_index in seq_along(names(groups))) {
   fitness_function_dhi_init <- function(params) {
     a <- params[1]
     b <- params[2]
-    c <- params[3]
-    fitted_values <- a * max_Dh$ETR * (cos(max_Dh$Z_rounded / 180 * pi)^b) + c
+    fitted_values <- a * max_Dh$ETR * (cos(max_Dh$Z_rounded / 180 * pi)^b) + LIMIT_C_DH
     mse <- mean((max_Dh$max_Dh - fitted_values)^2, na.rm = TRUE)
     return(mse)
   }
 
   initial <- optim(
-    par = initial_params, fn = fitness_function_dhi_init, method = "L-BFGS-B",
-    lower = c(0.1, 0.1, 0), upper = c(2, 2, 30)
+    par = initial_params_ab, fn = fitness_function_dhi_init, method = "L-BFGS-B",
+    lower = c(0.1, 0.1), upper = c(2, 2)
   )
 
   fitness_function_dhi <- function(params) {
     a <- params[1]
     b <- params[2]
-    c <- params[3]
     dhi <- cal %>%
-      mutate(dh.lo = a * ETR * (cos(Z / 180 * pi)^b) + c) %>%
+      mutate(dh.lo = a * ETR * (cos(Z / 180 * pi)^b) + LIMIT_C_DH) %>%
       dplyr::select(Z, Dh, dh.lo, P, N)
     f1_score <- calculate_f1_score(dhi, dhi$Dh, dhi$dh.lo)
     return(-f1_score)
   }
 
-  lb <- c(max(0.1, initial$par[1] - 1), max(0.1, initial$par[2] - 1), max(0, initial$par[3] - 10))
-  ub <- c(min(2, initial$par[1] + 1), min(2, initial$par[2] + 1), min(30, initial$par[3] + 10))
+  lb <- c(max(0.1, initial$par[1] - 1), max(0.1, initial$par[2] - 1))
+  ub <- c(min(2, initial$par[1] + 1), min(2, initial$par[2] + 1))
 
   result_dhi <- optim(
     par = initial$par, fn = fitness_function_dhi, method = "L-BFGS-B",
@@ -329,30 +331,28 @@ for (group_index in seq_along(names(groups))) {
   fitness_function_ghi_init <- function(params) {
     a <- params[1]
     b <- params[2]
-    c <- params[3]
-    fitted_values <- a * max_Gh$ETR * (cos(max_Gh$Z_rounded / 180 * pi)^b) + c
+    fitted_values <- a * max_Gh$ETR * (cos(max_Gh$Z_rounded / 180 * pi)^b) + LIMIT_C_GH
     mse <- mean((max_Gh$max_Gh - fitted_values)^2, na.rm = TRUE)
     return(mse)
   }
 
   initial <- optim(
-    par = initial_params, fn = fitness_function_ghi_init, method = "L-BFGS-B",
-    lower = c(0.1, 0.1, 0), upper = c(2, 2, 50)
+    par = initial_params_ab, fn = fitness_function_ghi_init, method = "L-BFGS-B",
+    lower = c(0.1, 0.1), upper = c(2, 2)
   )
 
   fitness_function_ghi <- function(params) {
     a <- params[1]
     b <- params[2]
-    c <- params[3]
     ghi <- cal %>%
-      mutate(gh.lo = a * ETR * (cos(Z / 180 * pi)^b) + c) %>%
+      mutate(gh.lo = a * ETR * (cos(Z / 180 * pi)^b) + LIMIT_C_GH) %>%
       dplyr::select(Z, Gh, gh.lo, P, N)
     f1_score <- calculate_f1_score(ghi, ghi$Gh, ghi$gh.lo)
     return(-f1_score)
   }
 
-  lb <- c(max(0.1, initial$par[1] - 0.05), max(0.1, initial$par[2] - 0.05), max(0, initial$par[3] + best_params.dhi[3] - 10))
-  ub <- c(min(2, initial$par[1] + 0.05), min(2, initial$par[2] + 0.05), min(50, initial$par[3] + best_params.dhi[3] + 10))
+  lb <- c(max(0.1, initial$par[1] - 0.05), max(0.1, initial$par[2] - 0.05))
+  ub <- c(min(2, initial$par[1] + 0.05), min(2, initial$par[2] + 0.05))
 
   result_ghi <- optim(
     par = initial$par, fn = fitness_function_ghi, method = "L-BFGS-B",
@@ -369,15 +369,15 @@ for (group_index in seq_along(names(groups))) {
     Stations = paste(groups[[group_index]], collapse = ", "),
     gh_a = best_params.ghi[1],
     gh_b = best_params.ghi[2],
-    gh_c = best_params.ghi[3],
+    gh_c = LIMIT_C_GH,
     F1_gh = best_f1_score.ghi,
     bn_a = best_params.bni[1],
     bn_b = best_params.bni[2],
-    bn_c = best_params.bni[3],
+    bn_c = LIMIT_C_BN,
     F1_bn = best_f1_score.bni,
     dh_a = best_params.dhi[1],
     dh_b = best_params.dhi[2],
-    dh_c = best_params.dhi[3],
+    dh_c = LIMIT_C_DH,
     F1_dh = best_f1_score.dhi
   )
 
