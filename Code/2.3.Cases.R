@@ -61,7 +61,7 @@ extract_cases <- function(group_idx, case_type) {
                     Dlim_ERL = round(0.75 * ETR * (cos(SZA * pi / 180))^1.2 + 30),
                     Blim_ERL = round(0.95 * ETR * (cos(SZA * pi / 180))^0.2 + 10),
                     Glim_New = round(p$gh_a * ETR * (cos(SZA * pi / 180))^p$gh_b + p$gh_c),
-                    Dlim_New = round(p$dh_a * ETR * (cos(SZA * pi / 180))^p$dh_b + p$dh_c, 2), # Note: Keep 2 digits for New limits if they are very small? User said integers. I will use round() for all.
+                    Dlim_New = round(p$dh_a * ETR * (cos(SZA * pi / 180))^p$dh_b + p$dh_c), 
                     Blim_New = round(p$bn_a * ETR * (cos(SZA * pi / 180))^p$bn_b + p$bn_c)
                 ) %>%
                 mutate(
